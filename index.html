@@ -273,7 +273,8 @@ async function pdf(kind,name,btn){
   try{await d.fonts.ready}catch(e){}
   const W=f.contentWindow,opt=W.JSON.parse(JSON.stringify({margin:[16,16,18,16],filename:name,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,windowWidth:673},
    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],after:'.page:not(:last-of-type)'}}));
-  await W.html2pdf().set(opt).from(d.body).save();f.remove()}
+  const blob=await W.html2pdf().set(opt).from(d.body).outputPdf('blob');f.remove();
+  const url=URL.createObjectURL(new Blob([blob],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
  catch(e){dialog('Chưa tạo được PDF: '+(e&&e.message||e)+'. Hãy thử lại.')}
  finally{busy(false);btn.disabled=false;btn.textContent=t}}
 async function toBasic(){S.mode='basic';save();await loadQs();const need=QS.filter(q=>!(q.id in S.answers));
