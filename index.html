@@ -164,7 +164,10 @@ function busy(on,t){$('boot').classList.toggle('hide',!on);if(t)$('boott').textC
 let PY=null;
 function engine(){if(PY)return PY;PY=(async()=>{const bar=$('bootbar');bar.style.width='20%';
  if(typeof loadPyodide!=='function')throw new Error('không tải được thư viện Pyodide');
- const py=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/'});bar.style.width='80%';
+ if(TARGET==='artifact'&&!window.STDLIB_B64){await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='stdlib.js';sc.onload=ok;sc.onerror=()=>no(new Error('không tải được thư viện Python'));document.head.appendChild(sc)});
+  const of=window.fetch;window.fetch=(u,...a)=>String(u).endsWith('python_stdlib.zip')?Promise.resolve(new Response(Uint8Array.from(atob(window.STDLIB_B64),c=>c.charCodeAt(0)))):of(u,...a)}
+ bar.style.width='40%';
+ const py=await Promise.race([loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/'}),new Promise((_,no)=>setTimeout(()=>no(new Error('quá lâu chưa tải xong')),120000))]);bar.style.width='80%';
  py.FS.mkdirTree('/app/engine');py.FS.mkdirTree('/app/data');
  for(const[k,v]of Object.entries(BUNDLE.engine))py.FS.writeFile('/app/engine/'+k+'.py',v);
  for(const[k,v]of Object.entries(BUNDLE.data))py.FS.writeFile('/app/data/'+k,v);
@@ -177,8 +180,9 @@ function engine(){if(PY)return PY;PY=(async()=>{const bar=$('bootbar');bar.style
  bar.style.width='100%';return py})();PY.catch(e=>{PY=null});return PY}
 async function call(fn,a){const slow=!PY;if(slow)busy(true,'Đang chuẩn bị bộ máy phân tích…');
  try{const py=await engine();return py.globals.get(fn)(JSON.stringify(a))}
- catch(e){busy(false);await dialog('Chưa tạo được kết quả: '+(e&&e.message||e)+'\n\nHãy kiểm tra kết nối mạng rồi bấm lại. Câu trả lời của bạn vẫn được giữ.');throw e}
+ catch(e){PY=null;busy(false);await dialog('Chưa tạo được kết quả: '+(e&&e.message||e)+'\n\nHãy kiểm tra kết nối mạng rồi bấm lại. Câu trả lời của bạn vẫn được giữ.');throw e}
  finally{if(slow)busy(false)}}
+if(location.hash==='#selftest')addEventListener('load',async()=>{const t0=Date.now();try{const r=JSON.parse(await call('palette',{}));const h=await call('basic',{});dialog('SELFTEST OK '+((Date.now()-t0)/1000).toFixed(1)+'s · '+Object.keys(r.variants).join(',')+' · basic '+h.length)}catch(e){dialog('SELFTEST FAIL '+(e&&e.message||e))}});
 const BANK=JSON.parse(BUNDLE.data['question-bank.json']),ROUTE=JSON.parse(BUNDLE.data['question-routing.json']);
 const QBY=Object.fromEntries(BANK.questions.map(q=>[q.id,q]));
 const KEY='mbdna.v1';
