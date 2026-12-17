@@ -146,7 +146,9 @@ footer{text-align:center;font:12px Montserrat,Arial;color:#7b6f64;margin-top:40p
    <div>Chủ tài khoản: <b>TRUONG THI HUYEN</b></div>
    <div>Số tiền: <b>99.000đ</b></div>
    <div>Nội dung chuyển khoản: <b id="paycode">…</b> <button class="btn ghost sm" onclick="copyT($('paycode').textContent,this)">Sao chép</button></div></div></div>
-   <p class="note">Ghi <b>đúng nội dung</b> ở trên để Huyền nhận ra đơn của bạn. Chuyển xong, chụp màn hình gửi Zalo <b>0975 662 686</b> để nhận <b>mã mở khóa</b>, rồi nhập vào ô dưới — hồ sơ PRO và PDF được tạo ngay trên máy bạn.</p>
+   <p class="note">Ghi <b>đúng nội dung</b> ở trên. Trên trang web, chuyển xong khoảng 10–60 giây hệ thống <b>tự mở khóa PRO</b> — giữ trang này mở.</p>
+   <p id="paywait" class="note" style="display:none"><b>Đang chờ xác nhận chuyển khoản…</b> <button class="btn ghost sm" onclick="payCheck(true)">Tôi đã chuyển khoản</button></p>
+   <p class="note">Nếu sau vài phút chưa mở, chụp màn hình gửi Zalo <b>0975 662 686</b> để nhận <b>mã mở khóa</b> rồi nhập vào ô dưới.</p>
    <div class="unlock"><input id="code" type="text" placeholder="BDNA-XXXX-XXXX" autocomplete="off"><button class="btn cta" onclick="unlock()">Mở khóa PRO</button></div>
    <a href="https://zalo.me/0975662686" target="_blank" rel="noopener">Nhắn Zalo 0975 662 686</a></div>
 <style>.payrow{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:10px 0}.payrow>div>div{margin:4px 0}.btn.sm{padding:4px 10px;font-size:12px;min-height:0}</style>
@@ -196,6 +198,11 @@ if(INAPP&&TARGET==='site')addEventListener('DOMContentLoaded',()=>{const b=docum
 function copyT(t,b){const o=b.textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Đã chép ✓';setTimeout(()=>b.textContent=o,1500)}).catch(()=>dialog('Hãy chép thủ công: '+t))}
 function payInit(){if(!$('paycode'))return;if(!S.order){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(6));S.order='BDNA'+[...r].map(x=>a[x%a.length]).join('');save()}
  $('paycode').textContent=S.order;if(TARGET==='site'){const q=$('payqr');q.src='https://qr.sepay.vn/img?acc=0975662686&bank=MBBank&amount=99000&des='+S.order;q.style.display='block'}}
+const PAYAPI='https://mybranddna-pay.lehuyenlinh1401.workers.dev';
+async function payCheck(manual){if(TARGET!=='site'||S.pro||!S.order)return;try{const r=await (await fetch(PAYAPI+'/status?code='+S.order)).json();
+ if(r.paid){S.pro=true;S.proCode='PAY-'+S.order;save();$('paywait').style.display='none';await dialog('Đã nhận chuyển khoản. MY BRAND DNA PRO đã được mở khóa — cảm ơn bạn!');toPro()}
+ else if(manual)dialog('Chưa thấy giao dịch với nội dung '+S.order+'. Ngân hàng có thể chậm 1–2 phút, trang sẽ tự kiểm tra tiếp.')}catch(e){if(manual)dialog('Chưa kiểm tra được, hãy thử lại sau ít giây.')}}
+setInterval(()=>{const w=$('paywait');if(!w||S.pro||TARGET!=='site')return;const vis=!!$('paycode').offsetParent;w.style.display=vis?'block':'none';if(vis)payCheck(false)},5000);
 addEventListener('DOMContentLoaded',payInit);
 if(location.hash==='#selftest')addEventListener('load',async()=>{const t0=Date.now();try{const r=JSON.parse(await call('palette',{}));const h=await call('basic',{});dialog('SELFTEST OK '+((Date.now()-t0)/1000).toFixed(1)+'s · '+Object.keys(r.variants).join(',')+' · basic '+h.length)}catch(e){dialog('SELFTEST FAIL '+(e&&e.message||e))}});
 const BANK=JSON.parse(BUNDLE.data['question-bank.json']),ROUTE=JSON.parse(BUNDLE.data['question-routing.json']);
