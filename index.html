@@ -182,7 +182,7 @@ async function call(fn,a){const slow=!PY;if(slow)busy(true,'Đang chuẩn bị b
 const BANK=JSON.parse(BUNDLE.data['question-bank.json']),ROUTE=JSON.parse(BUNDLE.data['question-routing.json']);
 const QBY=Object.fromEntries(BANK.questions.map(q=>[q.id,q]));
 const KEY='mbdna.v1';
-let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}})()||{answers:{},i:0,uid:'u-'+crypto.randomUUID()};
+let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}})()||{answers:{},i:0,uid:'u-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))};
 let QS=[],P=null,cur='Cân bằng';
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
