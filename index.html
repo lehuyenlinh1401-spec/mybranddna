@@ -183,6 +183,8 @@ async function call(fn,a){const slow=!PY;if(slow)busy(true,'Đang chuẩn bị b
  try{const py=await engine();return py.globals.get(fn)(JSON.stringify(a))}
  catch(e){PY=null;busy(false);await dialog('Chưa tạo được kết quả: '+(e&&e.message||e)+'\n\nHãy kiểm tra kết nối mạng rồi bấm lại. Câu trả lời của bạn vẫn được giữ.');throw e}
  finally{if(slow)busy(false)}}
+const INAPP=/FBAN|FBAV|FB_IAB|FBIOS|Instagram|Zalo|Line\/|TikTok|musical_ly|; wv\)/i.test(navigator.userAgent);
+if(INAPP&&TARGET==='site')addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.style.cssText='background:#E67E22;color:#fff;padding:10px 14px;font:600 14px/1.4 Montserrat,sans-serif;text-align:center';b.innerHTML='Bạn đang mở trong Zalo/Facebook. Để tải được file PDF, bấm dấu ⋯ góc trên và chọn <u>Mở bằng trình duyệt</u>.';document.body.prepend(b)});
 if(location.hash==='#selftest')addEventListener('load',async()=>{const t0=Date.now();try{const r=JSON.parse(await call('palette',{}));const h=await call('basic',{});dialog('SELFTEST OK '+((Date.now()-t0)/1000).toFixed(1)+'s · '+Object.keys(r.variants).join(',')+' · basic '+h.length)}catch(e){dialog('SELFTEST FAIL '+(e&&e.message||e))}});
 const BANK=JSON.parse(BUNDLE.data['question-bank.json']),ROUTE=JSON.parse(BUNDLE.data['question-routing.json']);
 const QBY=Object.fromEntries(BANK.questions.map(q=>[q.id,q]));
@@ -274,7 +276,10 @@ async function pdf(kind,name,btn){
   const W=f.contentWindow,opt=W.JSON.parse(JSON.stringify({margin:[16,16,18,16],filename:name,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,windowWidth:673},
    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],after:'.page:not(:last-of-type)'}}));
   const blob=await W.html2pdf().set(opt).from(d.body).outputPdf('blob');f.remove();
-  const url=URL.createObjectURL(new Blob([blob],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+  const url=URL.createObjectURL(new Blob([blob],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  let k=btn.nextElementSibling;if(!k||!k.classList.contains('pdfalt')){k=document.createElement('div');k.className='pdfalt note';btn.after(k)}
+  k.innerHTML='Chưa thấy file về máy? <a target="_blank" rel="noopener">Bấm vào đây để mở file PDF</a>, rồi chọn Chia sẻ/Tải xuống để lưu.'+(INAPP?'<br><b>Bạn đang mở trong Zalo/Facebook — các app này hay chặn tải file.</b> Hãy bấm dấu ⋯ góc trên, chọn <b>Mở bằng trình duyệt</b> (Chrome/Safari) rồi tải lại.':'');
+  k.querySelector('a').href=url;k.querySelector('a').download=name}
  catch(e){dialog('Chưa tạo được PDF: '+(e&&e.message||e)+'. Hãy thử lại.')}
  finally{busy(false);btn.disabled=false;btn.textContent=t}}
 async function toBasic(){S.mode='basic';save();await loadQs();const need=QS.filter(q=>!(q.id in S.answers));
