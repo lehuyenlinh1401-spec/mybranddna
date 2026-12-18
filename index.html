@@ -292,9 +292,14 @@ async function pdf(kind,name,btn){
   const d=f.contentDocument;d.open();d.write(h.replace('</head>','<style>.page{border:0!important;margin:0!important;padding-bottom:0!important}.foot{position:static!important;margin-top:6mm}</style></head>'));d.close();
   await new Promise((ok,no)=>{const sc=d.createElement('script');sc.src=H2PDF;sc.onload=ok;sc.onerror=()=>no(new Error('không tải được công cụ PDF'));d.head.appendChild(sc)});
   try{await d.fonts.ready}catch(e){}
-  const W=f.contentWindow,opt=W.JSON.parse(JSON.stringify({margin:[16,16,18,16],filename:name,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,windowWidth:673},
-   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],after:'.page:not(:last-of-type)'}}));
-  const blob=await W.html2pdf().set(opt).from(d.body).outputPdf('blob');f.remove();
+  // Chụp TỪNG TRANG riêng (không chụp cả hồ sơ thành 1 ảnh) — hồ sơ PRO dài ~36.000px vượt giới hạn ảnh của trình duyệt nên ra trang trắng
+  const IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const W=f.contentWindow,opt=W.JSON.parse(JSON.stringify({margin:[16,16,18,16],filename:name,image:{type:'jpeg',quality:.92},html2canvas:{scale:IOS?1.5:2,useCORS:true,windowWidth:673},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','avoid-all']}}));
+  const parts=[...d.querySelectorAll('.page')];if(!parts.length)parts.push(d.body);
+  let wk=W.html2pdf().set(opt).from(parts[0]).toPdf();
+  parts.slice(1).forEach((el,i)=>{wk=wk.get('pdf').then(p=>{p.addPage();busy(true,'Đang tạo file PDF… trang '+(i+2)+'/'+parts.length)}).from(el).toContainer().toCanvas().toPdf()});
+  const blob=await wk.outputPdf('blob');f.remove();
   const url=URL.createObjectURL(new Blob([blob],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   let k=btn.nextElementSibling;if(!k||!k.classList.contains('pdfalt')){k=document.createElement('div');k.className='pdfalt note';btn.after(k)}
   k.innerHTML='Chưa thấy file về máy? <a target="_blank" rel="noopener">Bấm vào đây để mở file PDF</a>, rồi chọn Chia sẻ/Tải xuống để lưu.'+(INAPP?'<br><b>Bạn đang mở trong Zalo/Facebook — các app này hay chặn tải file.</b> Hãy bấm dấu ⋯ góc trên, chọn <b>Mở bằng trình duyệt</b> (Chrome/Safari) rồi tải lại.':'');
